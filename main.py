@@ -12,12 +12,16 @@ from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from forms import NewPostForm, RegisterForm, LoginForm, CommentForm
 from hashlib import md5
+import os
+from dotenv import load_dotenv
 
-MY_EMAIL = "sarajan.saba@gmail.com"
-MY_PASSWORD = "khmt lnml fhcl vjeu"
+load_dotenv()
+
+MY_EMAIL = os.environ.get("MY_EMAIL")
+MY_PASSWORD = os.environ.get("MY_PASSWORD")
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = '8BYkEfBA6O6donzWlSihBXox7C0sKR6b'
+app.config['SECRET_KEY'] = os.environ.get("FLASK_KEY")
 Bootstrap5(app)
 
 # Configure Flask-Login
@@ -27,7 +31,7 @@ login_manager.init_app(app)
 # CREATE DATABASE
 class Base(DeclarativeBase):
     pass
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get("DB_URI", "sqlite:///posts.db")
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
 ckeditor = CKEditor(app)
@@ -145,7 +149,6 @@ def show_post(post_id):
             new_cm = Comment(text=comment_form.body.data, author=current_user, post=requested_post)
             db.session.add(new_cm)
             db.session.commit()
-            # return redirect(url_for("show_post",post_id=post_id))
         else:
             flash("You need to login or register to comment")
             return redirect(url_for("login"))
@@ -195,7 +198,7 @@ def about():
 def contact():
     if request.method == "POST":
         data = request.form
-        with smtplib.SMTP("smtp.gmail.com", port=587) as connection:
+        with smtplib.SMTP(os.environ.get("SMTP_ADDRESS"), port=587) as connection:
             connection.starttls()
             connection.login(MY_EMAIL,MY_PASSWORD)
             connection.sendmail(MY_EMAIL, MY_EMAIL,
@@ -207,4 +210,4 @@ def contact():
 
 
 if __name__=='__main__':
-    app.run(debug=True)
+    app.run(debug=False)
